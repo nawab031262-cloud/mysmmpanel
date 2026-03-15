@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BKPanel - Auto Order 1563</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #121212; color: white; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .container { background: #1e1e1e; padding: 40px; border-radius: 15px; box-shadow: 0 0 20px rgba(0, 123, 255, 0.5); width: 380px; text-align: center; border: 1px solid #333; }
+        h2 { color: #007bff; margin-bottom: 10px; }
+        p { font-size: 14px; color: #bbb; margin-bottom: 25px; }
+        .input-group { margin-bottom: 15px; text-align: left; }
+        label { display: block; margin-bottom: 5px; font-size: 13px; color: #007bff; }
+        input { width: 100%; padding: 12px; background: #2a2a2a; border: 1px solid #444; border-radius: 8px; color: white; box-sizing: border-box; }
+        input:read-only { background: #1a1a1a; color: #888; cursor: not-allowed; }
+        button { width: 100%; padding: 15px; background: #007bff; border: none; color: white; font-size: 16px; font-weight: bold; border-radius: 8px; cursor: pointer; transition: 0.3s; margin-top: 10px; }
+        button:hover { background: #0056b3; }
+        button:disabled { background: #444; cursor: not-allowed; color: #888; }
+        #status { margin-top: 20px; padding: 10px; border-radius: 5px; display: none; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>BKPanel Pro</h2>
+    <p>Service ID: 1563 (Fixed)</p>
+
+    <div class="input-group">
+        <label>Service ID</label>
+        <input type="text" value="1563" readonly>
+    </div>
+
+    <div class="input-group">
+        <label>Target Link</label>
+        <input type="text" id="target_link" placeholder="Paste link here...">
+    </div>
+
+    <div class="input-group">
+        <label>Quantity (10 - 100)</label>
+        <input type="number" id="qty" value="10" min="10" max="100">
+    </div>
+
+    <button id="mainBtn" onclick="runOrder()">Place Order</button>
+    
+    <div id="status"></div>
+</div>
+
+<script>
+    const API_KEY = "F2d0b4f8f63c1fb2553c7e36fb79dc27828b6e20";
+    const API_URL = "https://www.bkpanel.com/api/v2";
+    const SERVICE_ID = "1563";
+    const WAIT_TIME = 10 * 60; // 10 Minutes in seconds
+
+    function runOrder() {
+        const link = document.getElementById('target_link').value;
+        const qty = document.getElementById('qty').value;
+        const btn = document.getElementById('mainBtn');
+        const status = document.getElementById('status');
+
+        if(!link) {
+            updateStatus("Please enter a link!", "red");
+            return;
+        }
+        if(qty < 10 || qty > 100) {
+            updateStatus("Quantity must be 10-100", "red");
+            return;
+        }
+
+        btn.disabled = true;
+        updateStatus("Connecting to BKPanel API...", "#007bff");
+
+        const params = new URLSearchParams();
+        params.append('key', API_KEY);
+        params.append('action', 'add');
+        params.append('service', SERVICE_ID);
+        params.append('link', link);
+        params.append('quantity', qty);
+
+        fetch(API_URL, {
+            method: 'POST',
+            body: params
+        })
+        .then(res => res.json())
+        .then(data => {
+            if(data.order) {
+                updateStatus("✅ Order Placed! ID: " + data.order, "green");
+                startTimer(WAIT_TIME);
+            } else {
+                updateStatus("❌ Error: " + (data.error || "Failed"), "red");
+                btn.disabled = false;
+            }
+        })
+        .catch(err => {
+            updateStatus("❌ Connection Error!", "red");
+            btn.disabled = false;
+        });
+    }
+
+    function updateStatus(txt, color) {
+        const status = document.getElementById('status');
+        status.style.display = "block";
+        status.style.color = "white";
+        status.style.backgroundColor = color === "red" ? "#c0392b" : (color === "green" ? "#27ae60" : color);
+        status.innerText = txt;
+    }
+
+    function startTimer(seconds) {
+        const btn = document.getElementById('mainBtn');
+        let timeLeft = seconds;
+
+        const timer = setInterval(() => {
+            let m = Math.floor(timeLeft / 60);
+            let s = timeLeft % 60;
+            btn.innerText = `Wait: ${m}:${s < 10 ? '0' : ''}${s}`;
+            
+            if (timeLeft <= 0) {
+                clearInterval(timer);
+                btn.innerText = "Place Order";
+                btn.disabled = false;
+                document.getElementById('status').style.display = "none";
+            }
+            timeLeft--;
+        }, 1000);
+    }
+</script>
+
+</body>
+</html>
